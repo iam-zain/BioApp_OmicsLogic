@@ -1,0 +1,85 @@
+import streamlit as st
+import pandas as pd
+import os
+
+st.title("🐍 Simple Snake Bite Helper")
+
+# ----------------------------
+# Snake database
+# ----------------------------
+snake_info = {
+    "Cobra": {
+        "Venom": "Neurotoxic",
+        "First Aid": "Keep patient calm, immobilize limb, apply pressure bandage, go to hospital.",
+        "Antivenom": "Polyvalent Anti-Snake Venom (ASV)"
+    },
+    "Viper": {
+        "Venom": "Hemotoxic",
+        "First Aid": "Keep limb still, NO pressure bandage, remove rings/watches, go to hospital.",
+        "Antivenom": "Viper-specific ASV"
+    },
+    "Krait": {
+        "Venom": "Neurotoxic (Severe)",
+        "First Aid": "Monitor breathing, immobilize limb, urgent hospital care.",
+        "Antivenom": "Polyvalent ASV (high dose)"
+    },
+    "Non-venomous": {
+        "Venom": "None",
+        "First Aid": "Wash wound with soap + water, apply antiseptic.",
+        "Antivenom": "Not required"
+    }
+}
+
+# CSV file
+FILE = "snakebite_records.csv"
+
+# Ensure CSV exists
+if not os.path.exists(FILE):
+    pd.DataFrame(columns=["Name","Age","Snake","First Aid","Antivenom"]).to_csv(FILE, index=False)
+
+# ----------------------------
+# Data Entry Form
+# ----------------------------
+st.subheader("New Snake Bite Case")
+
+with st.form("snake_form"):
+    name = st.text_input("Patient Name")
+    age = st.number_input("Age", min_value=0, max_value=120)
+    snake = st.selectbox("Suspected Snake", list(snake_info.keys()))
+    
+    submitted = st.form_submit_button("Save Case")
+
+# ----------------------------
+# Save to CSV
+# ----------------------------
+if submitted:
+    data = snake_info[snake]
+
+    df_new = pd.DataFrame([{
+        "Name": name,
+        "Age": age,
+        "Snake": snake,
+        "First Aid": data["First Aid"],
+        "Antivenom": data["Antivenom"]
+    }])
+
+    df_new.to_csv(FILE, mode='a', header=False, index=False)
+    
+    st.success("Case saved!")
+
+    st.write("### First Aid Advice")
+    st.info(data["First Aid"])
+
+    st.write("### Suggested Antivenom")
+    st.warning(data["Antivenom"])
+
+st.divider()
+
+# ----------------------------
+# Load / View Previous Cases
+# ----------------------------
+st.subheader("Previous Records")
+
+if st.button("Load Saved Cases"):
+    df = pd.read_csv(FILE)
+    st.dataframe(df)
